@@ -1,0 +1,72 @@
+# .github/workflows/validate-pr.yml
+name: Validate Benchmark Runs
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Enforce external fork PR add-only containment (A-only under runs/**, verified_maintainer=false)
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name != github.repository
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-status --no-renames "$BASE_SHA...$HEAD_SHA" \
+            | node scripts/validate-runs.mjs --check-fork-diff
+
+      - name: Enforce zero-Python repository policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git ls-files -- '*.py')" ]; then
+            echo "Tracked Python files are forbidden in this repository." >&2
+            exit 1
+          fi
+          FOUND_PY="$(find . -not -path './.git/*' -name '*.py' -print -quit)"
+          if [ -n "$FOUND_PY" ]; then
+            echo "Python files are forbidden in this repository: $FOUND_PY" >&2
+            exit 1
+          fi
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            FIRST="$(head -n 1 "$f" 2>/dev/null || true)"
+            case "$FIRST" in
+              '#!'*python*|'#!'*PYTHON*)
+                echo "Python shebang forbidden in $f" >&2
+                exit 1
+                ;;
+            esac
+          done < <(git ls-files)
+
+      - name: Validate all benchmark runs (fail-closed)
+        run: node scripts/validate-runs.mjs
+
+      - name: Run negative anti-poisoning security tests
+        run: node scripts/test-validator.mjs
+
+      - name: Verify deterministic leaderboard compilation
+        run: node scripts/build-leaderboard.mjs --check

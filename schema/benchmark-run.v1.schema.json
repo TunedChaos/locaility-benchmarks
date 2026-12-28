@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/TunedChaos/locaility-benchmarks/main/schema/benchmark-run.v1.schema.json",
+  "title": "LocAIlity Community Benchmark Run v1 (Numbers-Only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "suite_version",
+    "tasks_sha256",
+    "measured_date",
+    "locaility_version",
+    "kind",
+    "model_id",
+    "quantization",
+    "posture",
+    "thinking_model",
+    "verified_maintainer",
+    "summary",
+    "tasks"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{5,80}$"
+    },
+    "suite_version": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+    },
+    "tasks_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "measured_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "locaility_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([.-][a-z0-9]+)*$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["local", "cloud", "hybrid"]
+    },
+    "model_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._:/-]{1,96}$"
+    },
+    "family": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$"
+    },
+    "quantization": {
+      "type": "string",
+      "pattern": "^(cloud|[A-Za-z0-9][A-Za-z0-9._-]{1,23})$"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "local",
+        "anthropic",
+        "openai",
+        "gemini",
+        "openrouter",
+        "deepseek",
+        "mistral",
+        "xai",
+        "cohere",
+        "groq",
+        "together",
+        "fireworks",
+        "bedrock",
+        "vertex",
+        "azure",
+        "perplexity"
+      ]
+    },
+    "escalate_provider": {
+      "type": "string",
+      "enum": [
+        "anthropic",
+        "openai",
+        "gemini",
+        "openrouter",
+        "deepseek",
+        "mistral",
+        "xai",
+        "cohere",
+        "groq",
+        "together",
+        "fireworks",
+        "bedrock",
+        "vertex",
+        "azure",
+        "perplexity"
+      ]
+    },
+    "escalate_model_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._:/-]{1,96}$"
+    },
+    "posture": {
+      "type": "string",
+      "enum": ["off", "eco", "balanced", "quality"]
+    },
+    "reasoning_effort": {
+      "type": "string",
+      "enum": ["none", "minimal", "low", "medium", "high", "local", "default"]
+    },
+    "max_tokens": { "type": "integer", "minimum": 64, "maximum": 131072 },
+    "max_rounds": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "thinking_model": { "type": "boolean" },
+    "hardware_bracket": {
+      "type": "string",
+      "enum": [
+        "gpu-48g+",
+        "gpu-24g",
+        "gpu-16g",
+        "gpu-12g",
+        "gpu-8g",
+        "unified-64g+",
+        "unified-32g",
+        "unified-16g",
+        "cpu-only",
+        "cloud"
+      ]
+    },
+    "backend": {
+      "type": "string",
+      "enum": ["vulkan", "cuda", "metal", "rocm", "sycl", "cpu", "cloud"]
+    },
+    "runtime": {
+      "type": "string",
+      "enum": ["llamacpp", "vllm", "ollama", "mlx", "cloud"]
+    },
+    "verified_maintainer": { "type": "boolean" },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "routine_passed",
+        "routine_total",
+        "hard_passed",
+        "hard_total",
+        "first_pass_passed",
+        "median_ttft_ms",
+        "median_ttft_visible_ms",
+        "median_eff_tok_per_sec",
+        "median_overall_tok_per_sec",
+        "total_wall_ms",
+        "tokens_in",
+        "tokens_out_total",
+        "tokens_visible",
+        "tokens_thinking",
+        "total_cost_usd"
+      ],
+      "properties": {
+        "routine_passed": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "routine_total": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "hard_passed": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "hard_total": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "first_pass_passed": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "escalated_count": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "median_ttft_ms": { "type": "number", "minimum": 0, "maximum": 600000 },
+        "median_ttft_visible_ms": { "type": "number", "minimum": 0, "maximum": 600000 },
+        "median_eff_tok_per_sec": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "median_overall_tok_per_sec": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "total_wall_ms": { "type": "integer", "minimum": 0, "maximum": 86400000 },
+        "tokens_in": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+        "tokens_out_total": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+        "tokens_visible": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+        "tokens_thinking": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+        "total_cost_usd": { "type": "number", "minimum": 0, "maximum": 500 }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tier", "passed", "passed_first_pass", "rounds", "ttft_ms", "wall_ms", "tokens_out", "tokens_thinking", "cost_usd"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$" },
+          "tier": { "type": "string", "enum": ["routine", "hard"] },
+          "passed": { "type": "boolean" },
+          "passed_first_pass": { "type": "boolean" },
+          "escalated": { "type": "boolean" },
+          "rounds": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "ttft_ms": { "type": "number", "minimum": 0, "maximum": 600000 },
+          "wall_ms": { "type": "integer", "minimum": 0, "maximum": 3600000 },
+          "tokens_out": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+          "tokens_thinking": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+          "cost_usd": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    }
+  }
+}

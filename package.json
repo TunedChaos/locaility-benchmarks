@@ -1,0 +1,17 @@
+{
+  "name": "locaility-benchmarks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Community-contributed, fail-closed deterministic benchmark runs and aggregated leaderboard for LocAIlity",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "validate": "node scripts/validate-runs.mjs",
+    "build": "node scripts/build-leaderboard.mjs",
+    "build:check": "node scripts/build-leaderboard.mjs --check",
+    "test": "node scripts/test-validator.mjs"
+  },
+  "license": "CC0-1.0 AND MIT"
+}

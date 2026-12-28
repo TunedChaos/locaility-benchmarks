@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "suites": {
+    "ab-v0.10": {
+      "tasks_sha256": "7c137ebd0a95e339dcc0757461de4683777b26acd12c8e69229c97760f3612c8",
+      "routine_total": 12,
+      "hard_total": 8,
+      "routine_ids": [
+        "code-semver",
+        "code-ratelimit",
+        "code-json-escape",
+        "debug-offbyone",
+        "debug-utf8-slice",
+        "debug-cache-ttl",
+        "refactor-guard-clauses",
+        "refactor-dedup-linear",
+        "refactor-config-parse",
+        "review-sql-injection",
+        "docs-changelog",
+        "docs-cli-help"
+      ],
+      "hard_ids": [
+        "hard-code-glob",
+        "hard-code-expr-eval",
+        "hard-code-lru-ttl",
+        "hard-debug-deadlock-rw",
+        "hard-debug-cron-next",
+        "hard-refactor-interval-merge",
+        "hard-review-concurrency",
+        "hard-code-diff-myers"
+      ]
+    },
+    "ab-v0.11": {
+      "tasks_sha256": "7c137ebd0a95e339dcc0757461de4683777b26acd12c8e69229c97760f3612c8",
+      "routine_total": 12,
+      "hard_total": 8,
+      "routine_ids": [
+        "code-semver",
+        "code-ratelimit",
+        "code-json-escape",
+        "debug-offbyone",
+        "debug-utf8-slice",
+        "debug-cache-ttl",
+        "refactor-guard-clauses",
+        "refactor-dedup-linear",
+        "refactor-config-parse",
+        "review-sql-injection",
+        "docs-changelog",
+        "docs-cli-help"
+      ],
+      "hard_ids": [
+        "hard-code-glob",
+        "hard-code-expr-eval",
+        "hard-code-lru-ttl",
+        "hard-debug-deadlock-rw",
+        "hard-debug-cron-next",
+        "hard-refactor-interval-merge",
+        "hard-review-concurrency",
+        "hard-code-diff-myers"
+      ]
+    }
+  }
+}
