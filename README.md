@@ -27,6 +27,13 @@ npm test
 npm run build:check
 ```
 
+## Published Reports, Charts & Releases
+
+- **Compiled SLSA-attested leaderboard (`leaderboard-v1.json` + `SHA256SUMS`):** [GitHub Releases](https://github.com/TunedChaos/locaility-benchmarks/releases/latest) (`dist/leaderboard-v1.json` currently compiles **43 validated runs**: all 38 `ab-v0.11` profile-tuned runs plus the 5 `ab-v0.10` `4K` baseline seed runs).
+- **Full `v0.11` 38-run report, buyer's guide & retina charts:** [`docs/benchmarks/cloud-comparison-v0.11.md`](https://github.com/TunedChaos/locaility/blob/main/docs/benchmarks/cloud-comparison-v0.11.md)
+- **GitHub Wiki summary & local throughput results:** [Model Finder and Benchmarks](https://github.com/TunedChaos/locaility/wiki/Model-Finder-and-Benchmarks)
+- **Archived `v0.10` `4K` flat-cap baseline:** [`docs/benchmarks/cloud-comparison-v0.10.md`](https://github.com/TunedChaos/locaility/blob/main/docs/benchmarks/cloud-comparison-v0.10.md)
+
 ## Security & Provenance
 
 See [SECURITY.md](SECURITY.md) for the fail-closed threat model and SLSA build-provenance verification commands.
