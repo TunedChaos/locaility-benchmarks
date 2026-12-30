@@ -6,7 +6,7 @@ Contributors can run the deterministic LocAIlity benchmark suite on their own lo
 
 ## Repository Layout
 
-- `schema/benchmark-run.v1.schema.json`: Strict numbers-only JSON Schema (`additionalProperties: false`, zero free-text prompts or model outputs).
+- `schema/benchmark-run.v1.schema.json`: Strict numbers-only JSON Schema (`additionalProperties: false`, zero free-text prompts or model outputs, plus optional physical wall-power telemetry in `W`, `Wh`, and `J/tok` with personal utility tariffs and UPS serials forbidden).
 - `schema/suites.json`: Allowlisted deterministic suite versions, `tasks_sha256` digests, and task IDs.
 - `runs/<suite_version>/<kind>/<model-slug>/<date>-<bracket>-<short-hash>.json`: Append-only individual benchmark runs (`kind` is `local`, `cloud`, or `hybrid`).
 - `scripts/validate-runs.mjs`: Zero-dependency fail-closed validator (schema, arithmetic bounds, PII/credential/anti-poisoning scan, and `A`-only external fork PR containment).

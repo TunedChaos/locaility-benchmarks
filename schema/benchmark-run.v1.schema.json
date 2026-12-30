@@ -174,7 +174,14 @@
         "tokens_out_total": { "type": "integer", "minimum": 0, "maximum": 100000000 },
         "tokens_visible": { "type": "integer", "minimum": 0, "maximum": 100000000 },
         "tokens_thinking": { "type": "integer", "minimum": 0, "maximum": 100000000 },
-        "total_cost_usd": { "type": "number", "minimum": 0, "maximum": 500 }
+        "total_cost_usd": { "type": "number", "minimum": 0, "maximum": 500 },
+        "idle_wall_w": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "median_wall_w": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "active_wall_w": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "peak_wall_w": { "type": "number", "minimum": 0, "maximum": 15000 },
+        "wall_wh": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "active_wall_wh": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "joules_per_token": { "type": "number", "minimum": 0, "maximum": 100000 }
       }
     },
     "tasks": {
@@ -196,7 +203,10 @@
           "wall_ms": { "type": "integer", "minimum": 0, "maximum": 3600000 },
           "tokens_out": { "type": "integer", "minimum": 0, "maximum": 10000000 },
           "tokens_thinking": { "type": "integer", "minimum": 0, "maximum": 10000000 },
-          "cost_usd": { "type": "number", "minimum": 0, "maximum": 100 }
+          "cost_usd": { "type": "number", "minimum": 0, "maximum": 100 },
+          "mean_wall_w": { "type": "number", "minimum": 0, "maximum": 10000 },
+          "active_wall_w": { "type": "number", "minimum": 0, "maximum": 10000 },
+          "wall_joules": { "type": "number", "minimum": 0, "maximum": 36000000 }
         }
       }
     }
