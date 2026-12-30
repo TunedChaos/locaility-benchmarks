@@ -38,14 +38,18 @@ const SUMMARY_KEYS = new Set([
   'median_ttft_visible_ms', 'median_eff_tok_per_sec', 'median_overall_tok_per_sec',
   'total_wall_ms', 'tokens_in', 'tokens_out_total', 'tokens_visible',
   'tokens_thinking', 'total_cost_usd',
+  'idle_wall_w', 'median_wall_w', 'active_wall_w', 'peak_wall_w',
+  'wall_wh', 'active_wall_wh', 'joules_per_token',
 ]);
 const TASK_KEYS = new Set([
   'id', 'tier', 'passed', 'passed_first_pass', 'escalated', 'rounds',
   'ttft_ms', 'wall_ms', 'tokens_out', 'tokens_thinking', 'cost_usd',
+  'mean_wall_w', 'active_wall_w', 'wall_joules',
 ]);
 const FORBIDDEN_KEYS = new Set([
   'extra_body', 'notes', 'prompt', 'prompts', 'response', 'responses',
   'output', 'text', 'error', 'stderr', 'stdout', 'hostname', 'username',
+  'cost_per_kwh', 'electricity_cost_usd', 'currency', 'ups_serial', 'serial',
 ]);
 const KINDS = new Set(['local', 'cloud', 'hybrid']);
 const PROVIDERS = new Set([
@@ -264,6 +268,29 @@ export function validateRunObject(obj, expected, suitesRegistry) {
     }
     if (!isNum(s.total_cost_usd, 0, 500)) errs.push('summary.total_cost_usd: number 0..500 required');
     if (obj.kind === 'local' && s.total_cost_usd !== 0) errs.push('summary.total_cost_usd: must be 0 for local runs');
+    for (const f of ['idle_wall_w', 'median_wall_w', 'active_wall_w']) {
+      if (f in s && !isNum(s[f], 0, 10000)) errs.push(`summary.${f}: number 0..10000 required`);
+    }
+    if ('peak_wall_w' in s && !isNum(s.peak_wall_w, 0, 15000)) {
+      errs.push('summary.peak_wall_w: number 0..15000 required');
+    }
+    for (const f of ['wall_wh', 'active_wall_wh', 'joules_per_token']) {
+      if (f in s && !isNum(s[f], 0, 100000)) errs.push(`summary.${f}: number 0..100000 required`);
+    }
+    if (
+      isNum(s.active_wall_w, 0, 10000) &&
+      isNum(s.peak_wall_w, 0, 15000) &&
+      s.active_wall_w > s.peak_wall_w + 0.5
+    ) {
+      errs.push('summary: active_wall_w exceeds peak_wall_w (+0.5 W tolerance)');
+    }
+    if (
+      isNum(s.active_wall_wh, 0, 100000) &&
+      isNum(s.wall_wh, 0, 100000) &&
+      s.active_wall_wh > s.wall_wh + 0.01
+    ) {
+      errs.push('summary: active_wall_wh exceeds wall_wh (+0.01 Wh tolerance)');
+    }
   }
 
   // Tasks checks
@@ -296,6 +323,12 @@ export function validateRunObject(obj, expected, suitesRegistry) {
       if (!isInt(t.tokens_out, 0, 10000000)) errs.push(`${tw}.tokens_out: int required`);
       if (!isInt(t.tokens_thinking, 0, 10000000)) errs.push(`${tw}.tokens_thinking: int required`);
       if (!isNum(t.cost_usd, 0, 100)) errs.push(`${tw}.cost_usd: number required`);
+      for (const f of ['mean_wall_w', 'active_wall_w']) {
+        if (f in t && !isNum(t[f], 0, 10000)) errs.push(`${tw}.${f}: number 0..10000 required`);
+      }
+      if ('wall_joules' in t && !isNum(t.wall_joules, 0, 36000000)) {
+        errs.push(`${tw}.wall_joules: number 0..36000000 required`);
+      }
       if (t.tier === 'routine') { rTotal++; if (t.passed) rPassed++; }
       if (t.tier === 'hard') { hTotal++; if (t.passed) hPassed++; }
     });

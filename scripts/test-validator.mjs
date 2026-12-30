@@ -3,6 +3,8 @@
 // Positive and negative security tests for scripts/validate-runs.mjs and scripts/build-leaderboard.mjs.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -102,12 +104,49 @@ function assertRejected(name, mutator, expectedSubstr) {
   console.log(`PASS reject: ${name}`);
 }
 
-// 1. Positive baseline + repo runs + deterministic leaderboard
+// 1. Positive baseline + wall-power telemetry + repo runs + deterministic leaderboard
 assert.deepEqual(
   validateRunObject(validRun(), { suite: 'ab-v0.11', kind: 'local', runId: '2026-12-28-gpu-24g-sample01' }, suites),
   [],
 );
 console.log('PASS accept: valid local benchmark run baseline');
+
+const energyRun = validRun();
+Object.assign(energyRun.summary, {
+  idle_wall_w: 165.0,
+  median_wall_w: 445.2,
+  active_wall_w: 280.2,
+  peak_wall_w: 492.0,
+  wall_wh: 1.756,
+  active_wall_wh: 1.105,
+  joules_per_token: 1.808,
+});
+Object.assign(energyRun.tasks[0], { mean_wall_w: 430.0, active_wall_w: 265.0, wall_joules: 848.0 });
+Object.assign(energyRun.tasks[1], { mean_wall_w: 452.0, active_wall_w: 287.0, wall_joules: 3157.0 });
+assert.deepEqual(
+  validateRunObject(energyRun, { suite: 'ab-v0.11', kind: 'local', runId: '2026-12-28-gpu-24g-sample01' }, suites),
+  [],
+);
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'locaility-bench-energy-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'schema'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'schema', 'suites.json'), path.join(tmp, 'schema', 'suites.json'));
+    const runDir = path.join(tmp, 'runs', 'ab-v0.11', 'local', 'qwen3.5-moe');
+    fs.mkdirSync(runDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(runDir, '2026-12-28-gpu-24g-sample01.json'),
+      JSON.stringify(energyRun, null, 2) + '\n',
+    );
+    const compiled = compileLeaderboard(tmp);
+    assert.equal(compiled.bundle.entries[0].median_active_wall_w, 280.2);
+    assert.equal(compiled.bundle.entries[0].median_wall_wh, 1.756);
+    assert.equal(compiled.bundle.entries[0].median_joules_per_token, 1.808);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+console.log('PASS accept: valid local benchmark run with physical wall-power telemetry');
 
 const all = validateAllRuns(root);
 assert.ok(all.length >= 1, 'Expected at least 1 seeded benchmark run');
@@ -133,6 +172,17 @@ assertRejected('PII home path in model_id', (o) => { o.model_id = '/home/alice/m
 assertRejected('credential token in model_id', (o) => { o.model_id = 'sk-ant-api03-secret'; }, 'credential');
 assertRejected('private IPv4 in model_id', (o) => { o.model_id = '192.168.1.10'; }, 'private ipv4');
 assertRejected('em-dash in model_id', (o) => { o.model_id = 'qwen\u20144'; }, 'em-dash');
+assertRejected('negative active_wall_w', (o) => { o.summary.active_wall_w = -1; }, 'active_wall_w');
+assertRejected('active_wall_wh exceeds wall_wh', (o) => {
+  o.summary.wall_wh = 1.0;
+  o.summary.active_wall_wh = 2.5;
+}, 'active_wall_wh');
+assertRejected('active_wall_w exceeds peak_wall_w', (o) => {
+  o.summary.peak_wall_w = 200;
+  o.summary.active_wall_w = 350;
+}, 'active_wall_w');
+assertRejected('forbidden cost_per_kwh tariff field', (o) => { o.summary.cost_per_kwh = 0.16; }, 'forbidden');
+assertRejected('forbidden ups_serial field', (o) => { o.ups_serial = 'CYALQ2001252'; }, 'forbidden');
 
 // 3. External fork PR add-only containment tests
 assert.deepEqual(

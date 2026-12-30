@@ -27,6 +27,21 @@ function median(values) {
   return Math.round(raw * 10000) / 10000;
 }
 
+function medianDefined(runs, field) {
+  const vals = runs
+    .map((x) => x.summary?.[field])
+    .filter((v) => typeof v === 'number' && Number.isFinite(v));
+  return vals.length > 0 ? median(vals) : undefined;
+}
+
+const POWER_METRICS = [
+  ['median_wall_w', 'median_wall_w'],
+  ['median_active_wall_w', 'active_wall_w'],
+  ['median_wall_wh', 'wall_wh'],
+  ['median_active_wall_wh', 'active_wall_wh'],
+  ['median_joules_per_token', 'joules_per_token'],
+];
+
 export function compileLeaderboard(rootDir, versionOverride) {
   const results = validateAllRuns(rootDir);
   const failed = results.filter((r) => r.errors.length > 0);
@@ -65,7 +80,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
     });
     const dates = runs.map((x) => x.measured_date).sort();
 
-    entries.push(deepSort({
+    const entry = {
       group_key: groupKey,
       suite_version: rep.suite_version,
       kind: rep.kind,
@@ -93,7 +108,12 @@ export function compileLeaderboard(rootDir, versionOverride) {
       median_eff_tok_per_sec: median(runs.map((x) => x.summary.median_eff_tok_per_sec)),
       median_overall_tok_per_sec: median(runs.map((x) => x.summary.median_overall_tok_per_sec)),
       median_cost_usd: median(runs.map((x) => x.summary.total_cost_usd)),
-    }));
+    };
+    for (const [outKey, srcKey] of POWER_METRICS) {
+      const m = medianDefined(runs, srcKey);
+      if (m !== undefined) entry[outKey] = m;
+    }
+    entries.push(deepSort(entry));
   }
 
   const bundleVersion = versionOverride || latestDate.replace(/-/g, '.');
