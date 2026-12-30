@@ -13,6 +13,12 @@ Contributors can run the deterministic LocAIlity benchmark suite on their own lo
 - `scripts/build-leaderboard.mjs`: Deterministic compiler that aggregates runs by `(suite_version, kind, model_id, quantization, hardware_bracket, posture)` using medians, min/max ranges, sample count `n`, and separate maintainer-verified vs community counts.
 - `scripts/test-validator.mjs`: Positive and negative security test suite.
 
+## Reference Electricity Pricing (`$0.16/kWh` USD)
+
+To protect contributor privacy across regions, individual benchmark run submissions (`runs/**/*.json`) store only physical wall-power measurements (`idle_wall_w`, `median_wall_w`, `active_wall_w`, `peak_wall_w`, `wall_wh`, `active_wall_wh`, and `joules_per_token`) and reject personal utility tariffs (`cost_per_kwh`, `electricity_cost_usd`, `currency`) and UPS serial numbers (`ups_serial`, `serial`).
+
+When compiling `dist/leaderboard-v1.json`, `scripts/build-leaderboard.mjs` records `"reference_cost_per_kwh_usd": 0.16` (matching LocAIlity's `$0.16/kWh` USD setup and benchmark reference default) and derives `"est_electricity_cost_usd"` for every hardware group with measured wall energy (`((median_active_wall_wh ?? median_wall_wh) / 1000) * 0.16`, rounded to 6 decimal places) so local hardware brackets can be compared on a uniform electricity baseline.
+
 ## Submitting a Benchmark Run
 
 1. Run the deterministic suite via `locaility` (or `node scripts/bench-cloud.mjs`).

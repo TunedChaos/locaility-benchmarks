@@ -139,9 +139,11 @@ assert.deepEqual(
       JSON.stringify(energyRun, null, 2) + '\n',
     );
     const compiled = compileLeaderboard(tmp);
+    assert.equal(compiled.bundle.reference_cost_per_kwh_usd, 0.16);
     assert.equal(compiled.bundle.entries[0].median_active_wall_w, 280.2);
     assert.equal(compiled.bundle.entries[0].median_wall_wh, 1.756);
     assert.equal(compiled.bundle.entries[0].median_joules_per_token, 1.808);
+    assert.equal(compiled.bundle.entries[0].est_electricity_cost_usd, 0.000177);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
