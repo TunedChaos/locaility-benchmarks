@@ -42,6 +42,8 @@ const POWER_METRICS = [
   ['median_joules_per_token', 'joules_per_token'],
 ];
 
+export const REFERENCE_COST_PER_KWH_USD = 0.16;
+
 export function compileLeaderboard(rootDir, versionOverride) {
   const results = validateAllRuns(rootDir);
   const failed = results.filter((r) => r.errors.length > 0);
@@ -113,6 +115,10 @@ export function compileLeaderboard(rootDir, versionOverride) {
       const m = medianDefined(runs, srcKey);
       if (m !== undefined) entry[outKey] = m;
     }
+    const refWh = entry.median_active_wall_wh ?? entry.median_wall_wh;
+    if (typeof refWh === 'number' && Number.isFinite(refWh) && refWh >= 0) {
+      entry.est_electricity_cost_usd = Math.round((refWh / 1000) * REFERENCE_COST_PER_KWH_USD * 1e6) / 1e6;
+    }
     entries.push(deepSort(entry));
   }
 
@@ -121,6 +127,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
     schema_version: 1,
     bundle_version: bundleVersion,
     generated_from: 'TunedChaos/locaility-benchmarks',
+    reference_cost_per_kwh_usd: REFERENCE_COST_PER_KWH_USD,
     run_count: results.length,
     group_count: entries.length,
     entries,
