@@ -40,6 +40,6 @@ npm run build:check
 - **GitHub Wiki summary & local throughput results:** [Model Finder and Benchmarks](https://github.com/TunedChaos/locaility/wiki/Model-Finder-and-Benchmarks)
 - **Archived `v0.10` `4K` flat-cap baseline:** [`docs/benchmarks/cloud-comparison-v0.10.md`](https://github.com/TunedChaos/locaility/blob/main/docs/benchmarks/cloud-comparison-v0.10.md)
 
-## Security & Provenance
+## Security, Provenance & Attributions
 
-See [SECURITY.md](SECURITY.md) for the fail-closed threat model and SLSA build-provenance verification commands.
+See [SECURITY.md](SECURITY.md) for the fail-closed threat model and SLSA build-provenance verification commands, and [ATTRIBUTIONS.md](ATTRIBUTIONS.md) for contributor attributions, trademark disclosures, and liability disclaimers.
