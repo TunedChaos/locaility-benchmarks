@@ -122,10 +122,12 @@
         "gpu-16g",
         "gpu-12g",
         "gpu-8g",
+        "gpu-ram-hybrid",
         "unified-64g+",
         "unified-32g",
         "unified-16g",
         "cpu-only",
+        "nvme-offload",
         "cloud"
       ]
     },
@@ -135,8 +137,29 @@
     },
     "runtime": {
       "type": "string",
-      "enum": ["llamacpp", "vllm", "ollama", "mlx", "cloud"]
+      "enum": [
+        "llamacpp",
+        "ik_llamacpp",
+        "bitnet",
+        "ktransformers",
+        "airllm",
+        "vllm",
+        "ollama",
+        "mlx",
+        "cloud"
+      ]
     },
+    "execution_mode": {
+      "type": "string",
+      "enum": ["gpu", "hybrid", "cpu", "nvme"]
+    },
+    "storage_tier": {
+      "type": "string",
+      "enum": ["nvme", "sata_ssd", "hdd", "ram", "unknown"]
+    },
+    "storage_read_mb_s": { "type": "number", "minimum": 0, "maximum": 100000 },
+    "gpu_layers_offloaded": { "type": "integer", "minimum": 0, "maximum": 512 },
+    "cpu_moe_layers": { "type": "integer", "minimum": 0, "maximum": 512 },
     "verified_maintainer": { "type": "boolean" },
     "summary": {
       "type": "object",
