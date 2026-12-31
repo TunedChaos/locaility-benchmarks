@@ -185,6 +185,47 @@ assertRejected('active_wall_w exceeds peak_wall_w', (o) => {
 }, 'active_wall_w');
 assertRejected('forbidden cost_per_kwh tariff field', (o) => { o.summary.cost_per_kwh = 0.16; }, 'forbidden');
 assertRejected('forbidden ups_serial field', (o) => { o.ups_serial = 'CYALQ2001252'; }, 'forbidden');
+assertRejected('unknown execution_mode', (o) => { o.execution_mode = 'tape'; }, 'execution_mode');
+assertRejected('unknown storage_tier', (o) => { o.storage_tier = 'floppy'; }, 'storage_tier');
+assertRejected('negative storage_read_mb_s', (o) => { o.storage_read_mb_s = -5; }, 'storage_read_mb_s');
+assertRejected('execution_mode forbidden on cloud run', (o) => {
+  o.kind = 'cloud';
+  o.provider = 'openai';
+  o.quantization = 'cloud';
+  o.hardware_bracket = 'cloud';
+  o.backend = 'cloud';
+  o.runtime = 'cloud';
+  o.execution_mode = 'nvme';
+}, 'forbidden on cloud');
+{
+  const nvmeRun = validRun();
+  nvmeRun.run_id = '2026-12-30-nvme-offload-sample01';
+  nvmeRun.hardware_bracket = 'nvme-offload';
+  nvmeRun.runtime = 'airllm';
+  nvmeRun.backend = 'cpu';
+  nvmeRun.execution_mode = 'nvme';
+  nvmeRun.storage_tier = 'nvme';
+  nvmeRun.storage_read_mb_s = 6850.5;
+  nvmeRun.gpu_layers_offloaded = 0;
+  nvmeRun.cpu_moe_layers = 48;
+  assert.deepEqual(
+    validateRunObject(nvmeRun, { suite: 'ab-v0.11', kind: 'local', runId: '2026-12-30-nvme-offload-sample01' }, suites),
+    [],
+  );
+  const hybridRun = validRun();
+  hybridRun.run_id = '2026-12-30-hybrid-moe-sample01';
+  hybridRun.hardware_bracket = 'gpu-ram-hybrid';
+  hybridRun.runtime = 'ktransformers';
+  hybridRun.execution_mode = 'hybrid';
+  hybridRun.storage_tier = 'ram';
+  hybridRun.gpu_layers_offloaded = 12;
+  hybridRun.cpu_moe_layers = 36;
+  assert.deepEqual(
+    validateRunObject(hybridRun, { suite: 'ab-v0.11', kind: 'local', runId: '2026-12-30-hybrid-moe-sample01' }, suites),
+    [],
+  );
+  console.log('PASS accept: 4-tier nvme-offload (airllm) and gpu-ram-hybrid (ktransformers) benchmark runs');
+}
 
 // 3. External fork PR add-only containment tests
 assert.deepEqual(

@@ -58,7 +58,8 @@ export function compileLeaderboard(rootDir, versionOverride) {
   for (const r of results) {
     const run = r.parsed;
     if (run.measured_date > latestDate) latestDate = run.measured_date;
-    const key = [
+    const execMode = run.kind === 'cloud' ? '' : (run.execution_mode || 'gpu');
+    const keyParts = [
       run.suite_version,
       run.kind,
       run.model_id,
@@ -66,7 +67,9 @@ export function compileLeaderboard(rootDir, versionOverride) {
       run.hardware_bracket || 'cloud',
       run.posture,
       run.escalate_model_id || '',
-    ].join('|');
+    ];
+    if (execMode && execMode !== 'gpu') keyParts.push(execMode);
+    const key = keyParts.join('|');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(run);
   }
@@ -92,6 +95,9 @@ export function compileLeaderboard(rootDir, versionOverride) {
       escalate_model_id: rep.escalate_model_id || null,
       quantization: rep.quantization,
       hardware_bracket: rep.hardware_bracket || 'cloud',
+      execution_mode: rep.kind === 'cloud' ? null : (rep.execution_mode || 'gpu'),
+      storage_tier: rep.storage_tier || null,
+      runtime: rep.runtime || null,
       backend: rep.backend || (rep.kind === 'cloud' ? 'cloud' : null),
       posture: rep.posture,
       thinking_model: rep.thinking_model,

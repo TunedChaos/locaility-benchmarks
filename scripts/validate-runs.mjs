@@ -30,7 +30,8 @@ const TOP_KEYS = new Set([
   'locaility_version', 'kind', 'model_id', 'family', 'quantization', 'provider',
   'escalate_provider', 'escalate_model_id', 'posture', 'reasoning_effort',
   'max_tokens', 'max_rounds', 'thinking_model', 'hardware_bracket', 'backend',
-  'runtime', 'verified_maintainer', 'summary', 'tasks',
+  'runtime', 'execution_mode', 'storage_tier', 'storage_read_mb_s',
+  'gpu_layers_offloaded', 'cpu_moe_layers', 'verified_maintainer', 'summary', 'tasks',
 ]);
 const SUMMARY_KEYS = new Set([
   'routine_passed', 'routine_total', 'hard_passed', 'hard_total',
@@ -60,10 +61,17 @@ const POSTURES = new Set(['off', 'eco', 'balanced', 'quality']);
 const EFFORTS = new Set(['none', 'minimal', 'low', 'medium', 'high', 'local', 'default']);
 const BRACKETS = new Set([
   'gpu-48g+', 'gpu-24g', 'gpu-16g', 'gpu-12g', 'gpu-8g',
-  'unified-64g+', 'unified-32g', 'unified-16g', 'cpu-only', 'cloud',
+  'gpu-ram-hybrid',
+  'unified-64g+', 'unified-32g', 'unified-16g', 'cpu-only',
+  'nvme-offload', 'cloud',
 ]);
 const BACKENDS = new Set(['vulkan', 'cuda', 'metal', 'rocm', 'sycl', 'cpu', 'cloud']);
-const RUNTIMES = new Set(['llamacpp', 'vllm', 'ollama', 'mlx', 'cloud']);
+const RUNTIMES = new Set([
+  'llamacpp', 'ik_llamacpp', 'bitnet', 'ktransformers', 'airllm',
+  'vllm', 'ollama', 'mlx', 'cloud',
+]);
+const EXECUTION_MODES = new Set(['gpu', 'hybrid', 'cpu', 'nvme']);
+const STORAGE_TIERS = new Set(['nvme', 'sata_ssd', 'hdd', 'ram', 'unknown']);
 
 const BAD_STRING_RULES = [
   [/[\u0000-\u001f\u007f]/, 'ASCII control character'],
@@ -225,6 +233,26 @@ export function validateRunObject(obj, expected, suitesRegistry) {
   if ('hardware_bracket' in obj && (typeof obj.hardware_bracket !== 'string' || !BRACKETS.has(obj.hardware_bracket))) errs.push('hardware_bracket: not allowlisted');
   if ('backend' in obj && (typeof obj.backend !== 'string' || !BACKENDS.has(obj.backend))) errs.push('backend: not allowlisted');
   if ('runtime' in obj && (typeof obj.runtime !== 'string' || !RUNTIMES.has(obj.runtime))) errs.push('runtime: not allowlisted');
+  if ('execution_mode' in obj) {
+    if (obj.kind === 'cloud') errs.push('execution_mode: forbidden on cloud runs');
+    else if (typeof obj.execution_mode !== 'string' || !EXECUTION_MODES.has(obj.execution_mode)) errs.push('execution_mode: not allowlisted');
+  }
+  if ('storage_tier' in obj) {
+    if (obj.kind === 'cloud') errs.push('storage_tier: forbidden on cloud runs');
+    else if (typeof obj.storage_tier !== 'string' || !STORAGE_TIERS.has(obj.storage_tier)) errs.push('storage_tier: not allowlisted');
+  }
+  if ('storage_read_mb_s' in obj) {
+    if (obj.kind === 'cloud') errs.push('storage_read_mb_s: forbidden on cloud runs');
+    else if (!isNum(obj.storage_read_mb_s, 0, 100000)) errs.push('storage_read_mb_s: number 0..100000 required');
+  }
+  if ('gpu_layers_offloaded' in obj) {
+    if (obj.kind === 'cloud') errs.push('gpu_layers_offloaded: forbidden on cloud runs');
+    else if (!isInt(obj.gpu_layers_offloaded, 0, 512)) errs.push('gpu_layers_offloaded: int 0..512 required');
+  }
+  if ('cpu_moe_layers' in obj) {
+    if (obj.kind === 'cloud') errs.push('cpu_moe_layers: forbidden on cloud runs');
+    else if (!isInt(obj.cpu_moe_layers, 0, 512)) errs.push('cpu_moe_layers: int 0..512 required');
+  }
   if (typeof obj.verified_maintainer !== 'boolean') errs.push('verified_maintainer: boolean required');
 
   // Summary checks
