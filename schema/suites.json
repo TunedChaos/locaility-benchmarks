@@ -58,6 +58,71 @@
         "hard-review-concurrency",
         "hard-code-diff-myers"
       ]
+    },
+    "openusd-3d-v1": {
+      "facet": "spatial-3d/scene/openusd",
+      "tasks_sha256": "1a0d541c6ef7a5c8bb5d28e23b9e0ca5306e846ae6e1707d72bc53dd31c081f4",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "usd-stage-header",
+        "blender-bpy-bevel"
+      ],
+      "hard_ids": [
+        "usd-xform-sphere-prim"
+      ]
+    },
+    "gui-control-v1": {
+      "facet": "control/gui/desktop",
+      "tasks_sha256": "76e68621962050486e45ba9adb6f411c7d23c4a2b32ad6eddaa322fe40634d51",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "gui-click-action-json",
+        "gui-bbox-center"
+      ],
+      "hard_ids": [
+        "gui-wayland-shortcut-plan"
+      ]
+    },
+    "vector-2d-v1": {
+      "facet": "art-2d/vector/svg",
+      "tasks_sha256": "cc4062bb2c7e2d45a0865a57cebf4b913f6b3eafa0140d75adf0a53f8e6dbf90",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "svg-circle-icon",
+        "mermaid-flowchart-lr"
+      ],
+      "hard_ids": [
+        "svg-accessible-badge"
+      ]
+    },
+    "analytics-v1": {
+      "facet": "analytics/data/statistics",
+      "tasks_sha256": "1684ab7852e7998e9522c18110a71303fc0fbce0616b1ba4c780ba9a5a6f02c8",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "analytics-median-outlier",
+        "analytics-yoy-growth"
+      ],
+      "hard_ids": [
+        "analytics-window-sql"
+      ]
+    },
+    "accounting-v1": {
+      "facet": "business/accounting/reconciliation",
+      "tasks_sha256": "61a2e28b1fac9b5b38e4e438caa5d0b39362b099170df3e3a2edc7d03a47737c",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "acct-accounting-equation",
+        "acct-deferred-revenue-json"
+      ],
+      "hard_ids": [
+        "acct-reconcile-bank-balance"
+      ]
     }
   }
 }
