@@ -188,6 +188,97 @@
       "hard_ids": [
         "asr-diarization-turn-merge-json"
       ]
+    },
+    "dcc-3d-v1": {
+      "facet": "spatial-3d/dcc",
+      "tasks_sha256": "fd6e23e38406010184e3e60f21945fb5ec72a61277cf153a616beb6fb770e148",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "dcc-maya-cmds-joint",
+        "dcc-3dsmax-mxs-fbx"
+      ],
+      "hard_ids": [
+        "dcc-houdini-vex-wrangle"
+      ]
+    },
+    "shaders-render-v1": {
+      "facet": "spatial-3d/render/shaders",
+      "tasks_sha256": "403cfaa08e29f2b0f7dd1b33e314f3410809a5e7b8cf3c914fe47f55cbb6eece",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "shader-wgsl-frag-entry",
+        "shader-glsl-fresnel-schlick"
+      ],
+      "hard_ids": [
+        "shader-osl-diffuse-closure"
+      ]
+    },
+    "cad-eda-v1": {
+      "facet": "engineering/cad/parametric",
+      "tasks_sha256": "954bfcfb0962ccbe3ce49e23783557cee784868358ade5b0eb7414405af7120e",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "cad-openscad-hollow-cylinder",
+        "eda-spice-rc-cutoff"
+      ],
+      "hard_ids": [
+        "cad-build123d-flange-holes"
+      ]
+    },
+    "game-engines-v1": {
+      "facet": "code/game",
+      "tasks_sha256": "bb159a58c6500bd7bffcfee00c8c9c5c7590aab5056021b5266120f00808bbee",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "game-godot-physics-callback",
+        "game-unity-quaternion-slerp"
+      ],
+      "hard_ids": [
+        "game-unreal-uproperty-editanywhere"
+      ]
+    },
+    "science-gis-quantum-v1": {
+      "facet": "research/science/domain",
+      "tasks_sha256": "2fe9cc61c982692707d08f62fd25b8075dd38efeb70f37ac654e723d15d15f4b",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "gis-postgis-within-distance",
+        "quantum-qasm-bell-pair"
+      ],
+      "hard_ids": [
+        "bio-dna-reverse-complement"
+      ]
+    },
+    "systems-security-re-v1": {
+      "facet": "code/security/reverse-engineering",
+      "tasks_sha256": "fe492522f29d3ea301c4e5084b03b866ebca4d8ff4e24b1a8c232920c87b2116",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "re-elf-magic-hex",
+        "sec-yara-rule-skeleton"
+      ],
+      "hard_ids": [
+        "sys-x86-callee-saved"
+      ]
+    },
+    "office-data-v1": {
+      "facet": "office/document/automation",
+      "tasks_sha256": "823df2d5034b0b43f640ddc11e8eb0c920d5ab903accd1c7e05c03536cddfaf9",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "office-excel-xlookup",
+        "data-polars-groupby-agg"
+      ],
+      "hard_ids": [
+        "office-typst-table-heading"
+      ]
     }
   }
 }
