@@ -14,6 +14,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+([.-][a-z0-9]+)*$/;
 const MODEL_ID_RE = /^[a-z0-9][a-z0-9._:/-]{1,96}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9._-]{2,63}$/;
+const FACET_RE = /^[a-z0-9][a-z0-9_-]{0,47}(\/[a-z0-9][a-z0-9_-]{0,47}){0,3}$/;
 const QUANT_RE = /^(cloud|[A-Za-z0-9][A-Za-z0-9._-]{1,23})$/;
 const TASK_ID_RE = /^[a-z0-9][a-z0-9_-]{2,63}$/;
 const FORK_RUN_PATH_RE = /^runs\/[a-z0-9][a-z0-9._-]{2,31}\/(local|cloud|hybrid)\/[a-z0-9][a-z0-9._-]{1,63}\/[a-z0-9][a-z0-9._-]{5,80}\.json$/;
@@ -27,7 +28,7 @@ const TOKEN_PREFIXES = [
 
 const TOP_KEYS = new Set([
   'schema_version', 'run_id', 'suite_version', 'tasks_sha256', 'measured_date',
-  'locaility_version', 'kind', 'model_id', 'family', 'quantization', 'provider',
+  'locaility_version', 'kind', 'model_id', 'family', 'facet', 'quantization', 'provider',
   'escalate_provider', 'escalate_model_id', 'posture', 'reasoning_effort',
   'max_tokens', 'max_rounds', 'thinking_model', 'hardware_bracket', 'backend',
   'runtime', 'execution_mode', 'storage_tier', 'storage_read_mb_s',
@@ -212,6 +213,13 @@ export function validateRunObject(obj, expected, suitesRegistry) {
   }
   if ('family' in obj && (typeof obj.family !== 'string' || !SLUG_RE.test(obj.family) || obj.family.includes('..'))) {
     errs.push('family: invalid slug');
+  }
+  if ('facet' in obj) {
+    if (typeof obj.facet !== 'string' || !FACET_RE.test(obj.facet) || obj.facet.includes('..')) {
+      errs.push('facet: invalid hierarchical facet path');
+    } else if (suiteSpec?.facet && obj.facet !== suiteSpec.facet && !obj.facet.startsWith(`${suiteSpec.facet}/`)) {
+      errs.push(`facet "${obj.facet}" does not match suite facet "${suiteSpec.facet}"`);
+    }
   }
   if (typeof obj.quantization !== 'string' || !QUANT_RE.test(obj.quantization) || obj.quantization.includes('..')) {
     errs.push('quantization: invalid token');

@@ -269,4 +269,80 @@ assert.ok(
   'External fork PR adding a symlink must be rejected',
 );
 console.log('PASS reject/accept: external fork PR A-only and verified_maintainer=false containment');
+
+// 4. Specialty deterministic suites and hierarchical facet tests
+for (const [suiteId, expectedFacet] of [
+  ['openusd-3d-v1', 'spatial-3d/scene/openusd'],
+  ['gui-control-v1', 'control/gui/desktop'],
+  ['vector-2d-v1', 'art-2d/vector/svg'],
+  ['analytics-v1', 'analytics/data/statistics'],
+  ['accounting-v1', 'business/accounting/reconciliation'],
+]) {
+  const spec = suites[suiteId];
+  assert.ok(spec, `Missing specialty suite ${suiteId} in schema/suites.json`);
+  assert.equal(spec.facet, expectedFacet);
+  const sRun = validRun();
+  sRun.run_id = `2026-12-31-${suiteId}-sample01`;
+  sRun.suite_version = suiteId;
+  sRun.tasks_sha256 = spec.tasks_sha256;
+  sRun.facet = expectedFacet;
+  sRun.summary.routine_passed = 2;
+  sRun.summary.routine_total = 2;
+  sRun.summary.hard_passed = 1;
+  sRun.summary.hard_total = 1;
+  sRun.summary.first_pass_passed = 3;
+  sRun.tasks = [
+    {
+      id: spec.routine_ids[0],
+      tier: 'routine',
+      passed: true,
+      passed_first_pass: true,
+      rounds: 1,
+      ttft_ms: 150,
+      wall_ms: 1800,
+      tokens_out: 400,
+      tokens_thinking: 200,
+      cost_usd: 0,
+    },
+    {
+      id: spec.routine_ids[1],
+      tier: 'routine',
+      passed: true,
+      passed_first_pass: true,
+      rounds: 1,
+      ttft_ms: 180,
+      wall_ms: 2400,
+      tokens_out: 700,
+      tokens_thinking: 350,
+      cost_usd: 0,
+    },
+    {
+      id: spec.hard_ids[0],
+      tier: 'hard',
+      passed: true,
+      passed_first_pass: true,
+      rounds: 1,
+      ttft_ms: 210,
+      wall_ms: 4200,
+      tokens_out: 1100,
+      tokens_thinking: 750,
+      cost_usd: 0,
+    },
+  ];
+  assert.deepEqual(
+    validateRunObject(sRun, { suite: suiteId, kind: 'local', runId: sRun.run_id }, suites),
+    [],
+  );
+  const badFacetRun = { ...sRun, facet: 'business/legal/compliance' };
+  const mismatchErrs = validateRunObject(
+    badFacetRun,
+    { suite: suiteId, kind: 'local', runId: sRun.run_id },
+    suites,
+  );
+  assert.ok(mismatchErrs.length > 0, `Mismatched facet on ${suiteId} must be rejected`);
+}
+assertRejected('malformed uppercase facet slug', (o) => { o.facet = 'Code/Systems/Rust'; }, 'facet');
+assertRejected('depth > 4 facet path', (o) => { o.facet = 'a/b/c/d/e'; }, 'facet');
+console.log('PASS accept/reject: all 5 specialty deterministic suites and hierarchical facet validation');
+
 console.log('\nAll benchmark validator security and determinism tests passed.');

@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAllRuns } from './validate-runs.mjs';
+import { loadSuitesRegistry, validateAllRuns } from './validate-runs.mjs';
 
 function deepSort(value) {
   if (Array.isArray(value)) return value.map(deepSort);
@@ -45,6 +45,7 @@ const POWER_METRICS = [
 export const REFERENCE_COST_PER_KWH_USD = 0.16;
 
 export function compileLeaderboard(rootDir, versionOverride) {
+  const suitesRegistry = loadSuitesRegistry(rootDir);
   const results = validateAllRuns(rootDir);
   const failed = results.filter((r) => r.errors.length > 0);
   if (failed.length > 0) {
@@ -59,6 +60,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
     const run = r.parsed;
     if (run.measured_date > latestDate) latestDate = run.measured_date;
     const execMode = run.kind === 'cloud' ? '' : (run.execution_mode || 'gpu');
+    const effFacet = run.facet || suitesRegistry[run.suite_version]?.facet || '';
     const keyParts = [
       run.suite_version,
       run.kind,
@@ -69,6 +71,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
       run.escalate_model_id || '',
     ];
     if (execMode && execMode !== 'gpu') keyParts.push(execMode);
+    if (effFacet) keyParts.push(effFacet);
     const key = keyParts.join('|');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(run);
@@ -77,6 +80,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
   const entries = [];
   for (const [groupKey, runs] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const rep = runs[0];
+    const resolvedFacet = rep.facet || suitesRegistry[rep.suite_version]?.facet || null;
     const verifiedCount = runs.filter((x) => x.verified_maintainer).length;
     const communityCount = runs.length - verifiedCount;
     const passRates = runs.map((x) => {
@@ -91,6 +95,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
       kind: rep.kind,
       model_id: rep.model_id,
       family: rep.family || null,
+      ...(resolvedFacet ? { facet: resolvedFacet } : {}),
       provider: rep.provider || (rep.kind === 'local' ? 'local' : null),
       escalate_model_id: rep.escalate_model_id || null,
       quantization: rep.quantization,
