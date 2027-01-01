@@ -277,6 +277,13 @@ for (const [suiteId, expectedFacet] of [
   ['vector-2d-v1', 'art-2d/vector/svg'],
   ['analytics-v1', 'analytics/data/statistics'],
   ['accounting-v1', 'business/accounting/reconciliation'],
+  ['dcc-3d-v1', 'spatial-3d/dcc'],
+  ['shaders-render-v1', 'spatial-3d/render/shaders'],
+  ['cad-eda-v1', 'engineering/cad/parametric'],
+  ['game-engines-v1', 'code/game'],
+  ['science-gis-quantum-v1', 'research/science/domain'],
+  ['systems-security-re-v1', 'code/security/reverse-engineering'],
+  ['office-data-v1', 'office/document/automation'],
 ]) {
   const spec = suites[suiteId];
   assert.ok(spec, `Missing specialty suite ${suiteId} in schema/suites.json`);
