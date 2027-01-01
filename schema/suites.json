@@ -123,6 +123,71 @@
       "hard_ids": [
         "acct-reconcile-bank-balance"
       ]
+    },
+    "code-rust-v1": {
+      "facet": "code/systems/rust",
+      "tasks_sha256": "cdb1fe59c8361f57c4826040fdaae32894f8373d92ece9ebaf6bc342cfb285ba",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "rust-option-ok-or",
+        "rust-saturating-sub"
+      ],
+      "hard_ids": [
+        "rust-lifetime-longest"
+      ]
+    },
+    "code-typescript-v1": {
+      "facet": "code/web/typescript",
+      "tasks_sha256": "5bcbf37683e1c1a35023a8e7119cf563e2ec69add0834a765345f093f3d3a95d",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "ts-readonly-record",
+        "ts-discriminated-union"
+      ],
+      "hard_ids": [
+        "ts-type-guard-is"
+      ]
+    },
+    "research-synthesis-v1": {
+      "facet": "research/synthesis/literature",
+      "tasks_sha256": "b1a1bf5da55a3d31c59dcbf38bbb38d8b5863fe54d429695eebcd9d23b7f935d",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "research-contradiction-id",
+        "research-study-synthesis-json"
+      ],
+      "hard_ids": [
+        "research-prisma-screening"
+      ]
+    },
+    "vision-vqa-v1": {
+      "facet": "vision/understanding/vqa",
+      "tasks_sha256": "28ea7a349ac485e657c041311d00df6567ff8964a33d39750ffefb864fb88940",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "vqa-solid-red-rgb",
+        "vqa-left-blue-right-green"
+      ],
+      "hard_ids": [
+        "vqa-top-left-yellow-quadrant"
+      ]
+    },
+    "audio-speech-v1": {
+      "facet": "audio/speech/stt",
+      "tasks_sha256": "c39099b1f8d9490ab3a1e33b12dad423ef80a7d84e784cdfb9e5711765dc92e7",
+      "routine_total": 2,
+      "hard_total": 1,
+      "routine_ids": [
+        "asr-word-error-rate",
+        "asr-webvtt-cue-format"
+      ],
+      "hard_ids": [
+        "asr-diarization-turn-merge-json"
+      ]
     }
   }
 }
