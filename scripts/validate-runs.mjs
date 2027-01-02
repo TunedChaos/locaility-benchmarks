@@ -31,7 +31,9 @@ const TOP_KEYS = new Set([
   'locaility_version', 'kind', 'model_id', 'family', 'facet', 'quantization', 'provider',
   'escalate_provider', 'escalate_model_id', 'posture', 'reasoning_effort',
   'max_tokens', 'max_rounds', 'thinking_model', 'hardware_bracket', 'backend',
-  'runtime', 'execution_mode', 'storage_tier', 'storage_read_mb_s',
+  'runtime', 'execution_mode', 'shard_node_count', 'interconnect_mbps',
+  'interconnect_kind', 'split_ratios', 'rpc_cache_warm',
+  'storage_tier', 'storage_read_mb_s',
   'gpu_layers_offloaded', 'cpu_moe_layers', 'verified_maintainer', 'summary', 'tasks',
 ]);
 const SUMMARY_KEYS = new Set([
@@ -41,7 +43,8 @@ const SUMMARY_KEYS = new Set([
   'total_wall_ms', 'tokens_in', 'tokens_out_total', 'tokens_visible',
   'tokens_thinking', 'total_cost_usd',
   'idle_wall_w', 'median_wall_w', 'active_wall_w', 'peak_wall_w',
-  'wall_wh', 'active_wall_wh', 'joules_per_token',
+  'wall_wh', 'active_wall_wh', 'cluster_wall_wh', 'cluster_active_wall_w',
+  'joules_per_token',
 ]);
 const TASK_KEYS = new Set([
   'id', 'tier', 'passed', 'passed_first_pass', 'escalated', 'rounds',
@@ -52,6 +55,8 @@ const FORBIDDEN_KEYS = new Set([
   'extra_body', 'notes', 'prompt', 'prompts', 'response', 'responses',
   'output', 'text', 'error', 'stderr', 'stdout', 'hostname', 'username',
   'cost_per_kwh', 'electricity_cost_usd', 'currency', 'ups_serial', 'serial',
+  'shard_nodes', 'nodes', 'node_names', 'node_urls', 'rpc_endpoints', 'endpoints',
+  'node_energy', 'nodes_energy', 'interface_name', 'mac_address',
 ]);
 const KINDS = new Set(['local', 'cloud', 'hybrid']);
 const PROVIDERS = new Set([
@@ -62,16 +67,17 @@ const POSTURES = new Set(['off', 'eco', 'balanced', 'quality']);
 const EFFORTS = new Set(['none', 'minimal', 'low', 'medium', 'high', 'local', 'default']);
 const BRACKETS = new Set([
   'gpu-48g+', 'gpu-24g', 'gpu-16g', 'gpu-12g', 'gpu-8g',
-  'gpu-ram-hybrid',
+  'gpu-ram-hybrid', 'gpu-sharded',
   'unified-64g+', 'unified-32g', 'unified-16g', 'cpu-only',
   'nvme-offload', 'cloud',
 ]);
 const BACKENDS = new Set(['vulkan', 'cuda', 'metal', 'rocm', 'sycl', 'cpu', 'cloud']);
 const RUNTIMES = new Set([
   'llamacpp', 'ik_llamacpp', 'bitnet', 'ktransformers', 'airllm',
-  'vllm', 'ollama', 'mlx', 'cloud',
+  'vllm', 'sglang', 'ollama', 'mlx', 'cloud',
 ]);
-const EXECUTION_MODES = new Set(['gpu', 'hybrid', 'cpu', 'nvme']);
+const EXECUTION_MODES = new Set(['gpu', 'hybrid', 'cpu', 'nvme', 'sharded']);
+const INTERCONNECT_KINDS = new Set(['ethernet', 'wifi', 'overlay', 'thunderbolt', 'rdma', 'unknown']);
 const STORAGE_TIERS = new Set(['nvme', 'sata_ssd', 'hdd', 'ram', 'unknown']);
 
 const BAD_STRING_RULES = [
@@ -245,6 +251,60 @@ export function validateRunObject(obj, expected, suitesRegistry) {
     if (obj.kind === 'cloud') errs.push('execution_mode: forbidden on cloud runs');
     else if (typeof obj.execution_mode !== 'string' || !EXECUTION_MODES.has(obj.execution_mode)) errs.push('execution_mode: not allowlisted');
   }
+  if (obj.hardware_bracket === 'gpu-sharded' && 'execution_mode' in obj && obj.execution_mode !== 'sharded') {
+    errs.push('hardware_bracket "gpu-sharded" requires execution_mode "sharded"');
+  }
+  if ('shard_node_count' in obj) {
+    if (obj.kind === 'cloud') errs.push('shard_node_count: forbidden on cloud runs');
+    else if (!isInt(obj.shard_node_count, 2, 64)) errs.push('shard_node_count: int 2..64 required');
+    else if ('execution_mode' in obj && obj.execution_mode !== 'sharded') {
+      errs.push('shard_node_count: requires execution_mode "sharded"');
+    }
+  }
+  if ('interconnect_mbps' in obj) {
+    if (obj.kind === 'cloud') errs.push('interconnect_mbps: forbidden on cloud runs');
+    else if (!isNum(obj.interconnect_mbps, 1, 800000)) errs.push('interconnect_mbps: number 1..800000 required');
+  }
+  if ('interconnect_kind' in obj) {
+    if (obj.kind === 'cloud') errs.push('interconnect_kind: forbidden on cloud runs');
+    else if (typeof obj.interconnect_kind !== 'string' || !INTERCONNECT_KINDS.has(obj.interconnect_kind)) {
+      errs.push('interconnect_kind: not allowlisted');
+    }
+  }
+  if ('split_ratios' in obj) {
+    if (obj.kind === 'cloud') {
+      errs.push('split_ratios: forbidden on cloud runs');
+    } else if (!Array.isArray(obj.split_ratios) || obj.split_ratios.length < 2 || obj.split_ratios.length > 64) {
+      errs.push('split_ratios: array of 2..64 numbers required');
+    } else {
+      if ('execution_mode' in obj && obj.execution_mode !== 'sharded') {
+        errs.push('split_ratios: requires execution_mode "sharded"');
+      }
+      if (isInt(obj.shard_node_count, 2, 64) && obj.split_ratios.length !== obj.shard_node_count) {
+        errs.push(`split_ratios: length (${obj.split_ratios.length}) != shard_node_count (${obj.shard_node_count})`);
+      }
+      let ratioSum = 0;
+      let allNumsOk = true;
+      obj.split_ratios.forEach((r, idx) => {
+        if (typeof r !== 'number' || !Number.isFinite(r) || r <= 0 || r > 1) {
+          errs.push(`split_ratios[${idx}]: number in (0, 1] required`);
+          allNumsOk = false;
+        } else {
+          ratioSum += r;
+        }
+      });
+      if (allNumsOk && Math.abs(ratioSum - 1.0) > 0.01) {
+        errs.push(`split_ratios: sum (${ratioSum.toFixed(4)}) must equal 1.0 (+/-0.01)`);
+      }
+    }
+  }
+  if ('rpc_cache_warm' in obj) {
+    if (obj.kind === 'cloud') errs.push('rpc_cache_warm: forbidden on cloud runs');
+    else if (typeof obj.rpc_cache_warm !== 'boolean') errs.push('rpc_cache_warm: boolean required');
+    else if ('execution_mode' in obj && obj.execution_mode !== 'sharded') {
+      errs.push('rpc_cache_warm: requires execution_mode "sharded"');
+    }
+  }
   if ('storage_tier' in obj) {
     if (obj.kind === 'cloud') errs.push('storage_tier: forbidden on cloud runs');
     else if (typeof obj.storage_tier !== 'string' || !STORAGE_TIERS.has(obj.storage_tier)) errs.push('storage_tier: not allowlisted');
@@ -312,6 +372,17 @@ export function validateRunObject(obj, expected, suitesRegistry) {
     }
     for (const f of ['wall_wh', 'active_wall_wh', 'joules_per_token']) {
       if (f in s && !isNum(s[f], 0, 100000)) errs.push(`summary.${f}: number 0..100000 required`);
+    }
+    if ('cluster_wall_wh' in s) {
+      if (obj.kind === 'cloud') errs.push('summary.cluster_wall_wh: forbidden on cloud runs');
+      else if (!isNum(s.cluster_wall_wh, 0, 500000)) errs.push('summary.cluster_wall_wh: number 0..500000 required');
+      else if (isNum(s.wall_wh, 0, 100000) && s.cluster_wall_wh + 0.01 < s.wall_wh) {
+        errs.push('summary: cluster_wall_wh cannot be less than single-node wall_wh (-0.01 Wh tolerance)');
+      }
+    }
+    if ('cluster_active_wall_w' in s) {
+      if (obj.kind === 'cloud') errs.push('summary.cluster_active_wall_w: forbidden on cloud runs');
+      else if (!isNum(s.cluster_active_wall_w, 0, 100000)) errs.push('summary.cluster_active_wall_w: number 0..100000 required');
     }
     if (
       isNum(s.active_wall_w, 0, 10000) &&

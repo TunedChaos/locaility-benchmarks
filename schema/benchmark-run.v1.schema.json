@@ -127,6 +127,7 @@
         "gpu-12g",
         "gpu-8g",
         "gpu-ram-hybrid",
+        "gpu-sharded",
         "unified-64g+",
         "unified-32g",
         "unified-16g",
@@ -148,6 +149,7 @@
         "ktransformers",
         "airllm",
         "vllm",
+        "sglang",
         "ollama",
         "mlx",
         "cloud"
@@ -155,8 +157,21 @@
     },
     "execution_mode": {
       "type": "string",
-      "enum": ["gpu", "hybrid", "cpu", "nvme"]
+      "enum": ["gpu", "hybrid", "cpu", "nvme", "sharded"]
     },
+    "shard_node_count": { "type": "integer", "minimum": 2, "maximum": 64 },
+    "interconnect_mbps": { "type": "number", "minimum": 1, "maximum": 800000 },
+    "interconnect_kind": {
+      "type": "string",
+      "enum": ["ethernet", "wifi", "overlay", "thunderbolt", "rdma", "unknown"]
+    },
+    "split_ratios": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 64,
+      "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+    },
+    "rpc_cache_warm": { "type": "boolean" },
     "storage_tier": {
       "type": "string",
       "enum": ["nvme", "sata_ssd", "hdd", "ram", "unknown"]
@@ -208,6 +223,8 @@
         "peak_wall_w": { "type": "number", "minimum": 0, "maximum": 15000 },
         "wall_wh": { "type": "number", "minimum": 0, "maximum": 100000 },
         "active_wall_wh": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "cluster_wall_wh": { "type": "number", "minimum": 0, "maximum": 500000 },
+        "cluster_active_wall_w": { "type": "number", "minimum": 0, "maximum": 100000 },
         "joules_per_token": { "type": "number", "minimum": 0, "maximum": 100000 }
       }
     },
