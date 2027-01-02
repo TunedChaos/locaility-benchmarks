@@ -39,6 +39,8 @@ const POWER_METRICS = [
   ['median_active_wall_w', 'active_wall_w'],
   ['median_wall_wh', 'wall_wh'],
   ['median_active_wall_wh', 'active_wall_wh'],
+  ['median_cluster_wall_wh', 'cluster_wall_wh'],
+  ['median_cluster_active_wall_w', 'cluster_active_wall_w'],
   ['median_joules_per_token', 'joules_per_token'],
 ];
 
@@ -71,6 +73,10 @@ export function compileLeaderboard(rootDir, versionOverride) {
       run.escalate_model_id || '',
     ];
     if (execMode && execMode !== 'gpu') keyParts.push(execMode);
+    if (execMode === 'sharded') {
+      if (Number.isInteger(run.shard_node_count)) keyParts.push(`nodes:${run.shard_node_count}`);
+      if (typeof run.rpc_cache_warm === 'boolean') keyParts.push(`cache:${run.rpc_cache_warm ? 'warm' : 'cold'}`);
+    }
     if (effFacet) keyParts.push(effFacet);
     const key = keyParts.join('|');
     if (!groups.has(key)) groups.set(key, []);
@@ -101,6 +107,12 @@ export function compileLeaderboard(rootDir, versionOverride) {
       quantization: rep.quantization,
       hardware_bracket: rep.hardware_bracket || 'cloud',
       execution_mode: rep.kind === 'cloud' ? null : (rep.execution_mode || 'gpu'),
+      ...(Number.isInteger(rep.shard_node_count) ? { shard_node_count: rep.shard_node_count } : {}),
+      ...(typeof rep.interconnect_mbps === 'number'
+        ? { median_interconnect_mbps: median(runs.map((x) => x.interconnect_mbps)) }
+        : {}),
+      ...(rep.interconnect_kind ? { interconnect_kind: rep.interconnect_kind } : {}),
+      ...(typeof rep.rpc_cache_warm === 'boolean' ? { rpc_cache_warm: rep.rpc_cache_warm } : {}),
       storage_tier: rep.storage_tier || null,
       runtime: rep.runtime || null,
       backend: rep.backend || (rep.kind === 'cloud' ? 'cloud' : null),
@@ -126,7 +138,7 @@ export function compileLeaderboard(rootDir, versionOverride) {
       const m = medianDefined(runs, srcKey);
       if (m !== undefined) entry[outKey] = m;
     }
-    const refWh = entry.median_active_wall_wh ?? entry.median_wall_wh;
+    const refWh = entry.median_cluster_wall_wh ?? entry.median_active_wall_wh ?? entry.median_wall_wh;
     if (typeof refWh === 'number' && Number.isFinite(refWh) && refWh >= 0) {
       entry.est_electricity_cost_usd = Math.round((refWh / 1000) * REFERENCE_COST_PER_KWH_USD * 1e6) / 1e6;
     }

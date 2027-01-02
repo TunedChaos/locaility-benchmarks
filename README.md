@@ -6,11 +6,11 @@ Contributors can run the deterministic LocAIlity benchmark suite on their own lo
 
 ## Repository Layout
 
-- `schema/benchmark-run.v1.schema.json`: Strict numbers-only JSON Schema (`additionalProperties: false`, zero free-text prompts or model outputs, optional canonical hierarchical `facet` path, plus optional physical wall-power telemetry in `W`, `Wh`, and `J/tok` with personal utility tariffs and UPS serials forbidden).
+- `schema/benchmark-run.v1.schema.json`: Strict numbers-only JSON Schema (`additionalProperties: false`, zero free-text prompts or model outputs, optional canonical hierarchical `facet` path, Mode B `sharded` execution metadata including `gpu-sharded`, `sglang`, `shard_node_count`, `interconnect_mbps`, `interconnect_kind`, `split_ratios`, `rpc_cache_warm`, and total `cluster_wall_wh` / `cluster_active_wall_w` across nodes, plus physical wall-power telemetry in `W`, `Wh`, and `J/tok` with personal utility tariffs, node hostnames, endpoints, and UPS serials forbidden).
 - `schema/suites.json`: Allowlisted deterministic suite versions (`ab-v0.10`, `ab-v0.11`, `openusd-3d-v1`, `gui-control-v1`, `vector-2d-v1`, `analytics-v1`, and `accounting-v1`), `tasks_sha256` digests, default `facet` mappings, and task IDs.
 - `runs/<suite_version>/<kind>/<model-slug>/<date>-<bracket>-<short-hash>.json`: Append-only individual benchmark runs (`kind` is `local`, `cloud`, or `hybrid`).
 - `scripts/validate-runs.mjs`: Zero-dependency fail-closed validator (schema, arithmetic bounds, PII/credential/anti-poisoning scan, and `A`-only external fork PR containment).
-- `scripts/build-leaderboard.mjs`: Deterministic compiler that aggregates runs by `(suite_version, kind, model_id, quantization, hardware_bracket, posture)` using medians, min/max ranges, sample count `n`, and separate maintainer-verified vs community counts.
+- `scripts/build-leaderboard.mjs`: Deterministic compiler that aggregates runs by `(suite_version, kind, model_id, quantization, hardware_bracket, posture)` (plus execution mode, sharded node count/cache state, and canonical specialty `facet`) using medians, min/max ranges, sample count `n`, and separate maintainer-verified vs community counts.
 - `scripts/test-validator.mjs`: Positive and negative security test suite.
 
 ## Reference Electricity Pricing (`$0.16/kWh` USD)

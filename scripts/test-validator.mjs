@@ -350,6 +350,157 @@ for (const [suiteId, expectedFacet] of [
 }
 assertRejected('malformed uppercase facet slug', (o) => { o.facet = 'Code/Systems/Rust'; }, 'facet');
 assertRejected('depth > 4 facet path', (o) => { o.facet = 'a/b/c/d/e'; }, 'facet');
-console.log('PASS accept/reject: all 5 specialty deterministic suites and hierarchical facet validation');
+console.log('PASS accept/reject: all specialty deterministic suites and hierarchical facet validation');
+
+// 5. Mode B sharded benchmark runs, SGLang runtime, cluster energy, and anti-PII checks
+{
+  const shardedRun = validRun();
+  shardedRun.run_id = '2027-01-02-gpu-sharded-sample01';
+  shardedRun.model_id = 'llama-3.3-70b-instruct';
+  shardedRun.family = 'llama-3-sharded';
+  shardedRun.hardware_bracket = 'gpu-sharded';
+  shardedRun.execution_mode = 'sharded';
+  shardedRun.runtime = 'llamacpp';
+  shardedRun.shard_node_count = 3;
+  shardedRun.interconnect_mbps = 10000;
+  shardedRun.interconnect_kind = 'ethernet';
+  shardedRun.split_ratios = [0.5, 0.3, 0.2];
+  shardedRun.rpc_cache_warm = true;
+  shardedRun.summary.wall_wh = 1.9;
+  shardedRun.summary.cluster_wall_wh = 4.65;
+  shardedRun.summary.cluster_active_wall_w = 640.5;
+  assert.deepEqual(
+    validateRunObject(shardedRun, { suite: 'ab-v0.11', kind: 'local', runId: shardedRun.run_id }, suites),
+    [],
+  );
+
+  const sglangSharded = {
+    ...shardedRun,
+    run_id: '2027-01-02-gpu-sharded-sglang01',
+    runtime: 'sglang',
+    shard_node_count: 10,
+    interconnect_mbps: 25000,
+    interconnect_kind: 'rdma',
+    split_ratios: Array.from({ length: 10 }, () => 0.1),
+    rpc_cache_warm: false,
+  };
+  assert.deepEqual(
+    validateRunObject(sglangSharded, { suite: 'ab-v0.11', kind: 'local', runId: sglangSharded.run_id }, suites),
+    [],
+  );
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'locaility-bench-sharded-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'schema'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'schema', 'suites.json'), path.join(tmp, 'schema', 'suites.json'));
+    const runDir = path.join(tmp, 'runs', 'ab-v0.11', 'local', 'llama-3-sharded');
+    fs.mkdirSync(runDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(runDir, `${shardedRun.run_id}.json`),
+      JSON.stringify(shardedRun, null, 2) + '\n',
+    );
+    const specDir = path.join(tmp, 'runs', 'code-rust-v1', 'local', 'qwen3.5-moe');
+    fs.mkdirSync(specDir, { recursive: true });
+    const rustSpec = suites['code-rust-v1'];
+    const rustRun = validRun();
+    rustRun.run_id = '2027-01-02-code-rust-v1-sample01';
+    rustRun.suite_version = 'code-rust-v1';
+    rustRun.tasks_sha256 = rustSpec.tasks_sha256;
+    rustRun.summary.routine_passed = 2;
+    rustRun.summary.routine_total = 2;
+    rustRun.summary.hard_passed = 1;
+    rustRun.summary.hard_total = 1;
+    rustRun.summary.first_pass_passed = 3;
+    rustRun.tasks = [
+      { id: rustSpec.routine_ids[0], tier: 'routine', passed: true, passed_first_pass: true, rounds: 1, ttft_ms: 140, wall_ms: 1500, tokens_out: 300, tokens_thinking: 150, cost_usd: 0 },
+      { id: rustSpec.routine_ids[1], tier: 'routine', passed: true, passed_first_pass: true, rounds: 1, ttft_ms: 150, wall_ms: 1600, tokens_out: 320, tokens_thinking: 160, cost_usd: 0 },
+      { id: rustSpec.hard_ids[0], tier: 'hard', passed: true, passed_first_pass: true, rounds: 1, ttft_ms: 190, wall_ms: 2800, tokens_out: 700, tokens_thinking: 400, cost_usd: 0 },
+    ];
+    fs.writeFileSync(
+      path.join(specDir, `${rustRun.run_id}.json`),
+      JSON.stringify(rustRun, null, 2) + '\n',
+    );
+    const compiled = compileLeaderboard(tmp);
+    const shardEntry = compiled.bundle.entries.find((e) => e.hardware_bracket === 'gpu-sharded');
+    assert.ok(shardEntry, 'Expected gpu-sharded entry in compiled leaderboard');
+    assert.equal(shardEntry.execution_mode, 'sharded');
+    assert.equal(shardEntry.shard_node_count, 3);
+    assert.equal(shardEntry.median_interconnect_mbps, 10000);
+    assert.equal(shardEntry.rpc_cache_warm, true);
+    assert.equal(shardEntry.median_cluster_wall_wh, 4.65);
+    assert.equal(shardEntry.est_electricity_cost_usd, 0.000744);
+    const rustEntry = compiled.bundle.entries.find((e) => e.suite_version === 'code-rust-v1');
+    assert.equal(rustEntry?.facet, 'code/systems/rust');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log('PASS accept: Mode B sharded (llamacpp + sglang), cluster energy, and specialty leaderboard facet entries');
+}
+
+assertRejected('shard_node_count < 2', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.shard_node_count = 1;
+}, 'shard_node_count');
+assertRejected('shard_node_count on non-sharded execution_mode', (o) => {
+  o.execution_mode = 'gpu';
+  o.shard_node_count = 2;
+}, 'sharded');
+assertRejected('gpu-sharded bracket with non-sharded execution_mode', (o) => {
+  o.hardware_bracket = 'gpu-sharded';
+  o.execution_mode = 'gpu';
+}, 'gpu-sharded');
+assertRejected('split_ratios length mismatch with shard_node_count', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.shard_node_count = 3;
+  o.split_ratios = [0.5, 0.5];
+}, 'split_ratios');
+assertRejected('split_ratios sum not ~1.0', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.shard_node_count = 2;
+  o.split_ratios = [0.4, 0.4];
+}, 'sum');
+assertRejected('split_ratios element <= 0', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.shard_node_count = 2;
+  o.split_ratios = [0.0, 1.0];
+}, 'split_ratios[0]');
+assertRejected('interconnect_mbps out of range', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.interconnect_mbps = 0;
+}, 'interconnect_mbps');
+assertRejected('unallowlisted interconnect_kind', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.interconnect_kind = 'eth0';
+}, 'interconnect_kind');
+assertRejected('forbidden shard_nodes array with node names', (o) => {
+  o.shard_nodes = ['local', 'worker-a'];
+}, 'forbidden');
+assertRejected('forbidden rpc_endpoints field', (o) => {
+  o.rpc_endpoints = ['10.0.0.2:50052'];
+}, 'forbidden');
+assertRejected('forbidden node_energy map', (o) => {
+  o.summary.node_energy = { local: 1.2 };
+}, 'forbidden');
+assertRejected('cluster_wall_wh smaller than single-node wall_wh', (o) => {
+  o.execution_mode = 'sharded';
+  o.hardware_bracket = 'gpu-sharded';
+  o.summary.wall_wh = 3.0;
+  o.summary.cluster_wall_wh = 1.5;
+}, 'cluster_wall_wh');
+assertRejected('sharded fields forbidden on cloud run', (o) => {
+  o.kind = 'cloud';
+  o.provider = 'openai';
+  o.quantization = 'cloud';
+  o.hardware_bracket = 'cloud';
+  o.backend = 'cloud';
+  o.runtime = 'cloud';
+  o.shard_node_count = 2;
+}, 'forbidden on cloud');
 
 console.log('\nAll benchmark validator security and determinism tests passed.');
